@@ -19,10 +19,12 @@
     @copyright  2025 Raison
     @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    The organization's global assistant in the floating button.
+    The organization's global assistant in the floating button. In a course, it also names the
+    course, so Raison can tell the learner when that course has no assistant of its own.
 
     Example context (json):
     {
+        "courseid": 42,
         "organizationid": "org_example",
         "token": "short-lived-signed-token",
         "widgeturl": "https://static.example.com/widget.js"
@@ -34,4 +36,5 @@
     data-name="COROLAIR_EMBED"
     data-organization-id="{{organizationid}}"
     data-user-token="{{token}}"
+    {{#courseid}}data-moodle-course-id="{{courseid}}"{{/courseid}}
 ></script>

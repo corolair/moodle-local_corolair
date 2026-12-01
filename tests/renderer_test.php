@@ -200,6 +200,23 @@ final class renderer_test extends \advanced_testcase {
         $this->assertStringContainsString('data-organization-id="org_abc"', $html);
         $this->assertStringContainsString('data-user-token="global-token"', $html);
         $this->assertStringNotContainsString('data-super', $html);
+        $this->assertStringNotContainsString('data-moodle-course-id', $html);
+    }
+
+    /**
+     * On a course page the global assistant names the course, so Raison can tell the learner it has no assistant.
+     *
+     * @covers \local_corolair\output\renderer::render_global_assistant
+     * @return void
+     */
+    public function test_global_assistant_names_its_course(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $html = $this->renderer()->render_global_assistant('global-token', 'org_abc', 42);
+
+        $this->assertStringContainsString('data-moodle-course-id="42"', $html);
+        $this->assertStringContainsString('data-user-token="global-token"', $html);
     }
 
     /**
