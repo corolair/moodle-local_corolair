@@ -1322,10 +1322,14 @@ final class lib_test extends \advanced_testcase {
     /**
      * Assert the callback rendered the global assistant without contacting anybody.
      *
+     * The course goes on the tag for the widget only: the stored answer is reused, so naming
+     * a course never sends anything to Raison from the server.
+     *
      * @param callable $callback Callback that should render it.
+     * @param int|null $courseid The course the tag must name, or null for none.
      * @return void
      */
-    private function assert_global_assistant(callable $callback): void {
+    private function assert_global_assistant(callable $callback, ?int $courseid = null): void {
         $sink = $this->redirectEvents();
         $output = $callback();
         $events = $sink->get_events();
@@ -1334,6 +1338,11 @@ final class lib_test extends \advanced_testcase {
         $this->assertStringContainsString('data-organization-id="org_abc"', $output);
         $this->assertStringContainsString('data-user-token="global-token"', $output);
         $this->assertStringNotContainsString('data-super', $output);
+        if ($courseid === null) {
+            $this->assertStringNotContainsString('data-moodle-course-id', $output);
+        } else {
+            $this->assertStringContainsString('data-moodle-course-id="' . $courseid . '"', $output);
+        }
         foreach ($events as $event) {
             $this->assertNotInstanceOf(remote_request_completed::class, $event, 'The stored answer should have been used.');
         }
@@ -1357,9 +1366,10 @@ final class lib_test extends \advanced_testcase {
     }
 
     /**
-     * A course without its own assistant gets the global one on its course page.
+     * A course without its own assistant gets the global one on its course page, naming the course.
      *
      * @covers ::local_corolair_before_footer
+     * @covers ::local_corolair_render_global_assistant
      * @return void
      */
     public function test_course_without_an_assistant_gets_the_global_one(): void {
@@ -1367,6 +1377,23 @@ final class lib_test extends \advanced_testcase {
         $course = $this->getDataGenerator()->create_course();
         $this->learner_with_global_assistant([], [(int)$course->id + 1000]);
         $this->set_course_page($course, '/course/view.php');
+
+        $this->assert_global_assistant(function () {
+            return local_corolair_before_footer();
+        }, (int)$course->id);
+    }
+
+    /**
+     * The site front page is outside courses: the global assistant there names no course.
+     *
+     * @covers ::local_corolair_before_footer
+     * @covers ::local_corolair_render_global_assistant
+     * @return void
+     */
+    public function test_front_page_names_no_course(): void {
+        $this->resetAfterTest();
+        $this->learner_with_global_assistant();
+        $this->set_course_page(get_site(), '/index.php');
 
         $this->assert_global_assistant(function () {
             return local_corolair_before_footer();

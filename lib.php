@@ -238,9 +238,13 @@ function local_corolair_widget_policy_allows(moodle_url $pageurl, ?cm_info $cm, 
  * with the course list, and only then is Raison asked about this person -- once a session, see
  * global_assistant_session. A page any of these keeps it off sends nothing about the viewer.
  *
+ * In a course, the tag names it for the widget, which sends it to Raison when the learner's chat
+ * opens; the session request itself never carries it.
+ *
+ * @param int|null $courseid The course the page belongs to, or null outside courses.
  * @return string The rendered embed script, or an empty string when it does not belong here.
  */
-function local_corolair_render_global_assistant(): string {
+function local_corolair_render_global_assistant(?int $courseid = null): string {
     global $PAGE, $USER;
 
     $apikey = \local_corolair\local\api_key::get();
@@ -283,7 +287,7 @@ function local_corolair_render_global_assistant(): string {
         return '';
     }
     $output = $PAGE->get_renderer('local_corolair');
-    return $output->render_global_assistant($session['token'], $session['organizationid']);
+    return $output->render_global_assistant($session['token'], $session['organizationid'], $courseid);
 }
 
 /**
@@ -301,8 +305,8 @@ function local_corolair_render_global_assistant(): string {
  * A page carries one assistant at most. In a course Raison lists, it is that course's
  * assistant, exactly as before the global assistant existed -- even when the policy keeps it
  * off the page or its session request fails. In a course Raison does not list, the global
- * assistant takes the same places: the course page, its sections and its activities. Outside
- * courses, any page may carry the global assistant.
+ * assistant takes the same places: the course page, its sections and its activities, and names
+ * the course. Outside courses, any page may carry the global assistant, naming none.
  *
  * @return string The rendered embed script, or an empty string when disabled.
  */
@@ -326,6 +330,7 @@ function local_corolair_before_footer() {
         if (\local_corolair\local\widget_course_list::allows($courseid, $apikey)) {
             return local_corolair_render_embed_script($courseid, $PAGE->context, $PAGE->cm);
         }
+        return local_corolair_render_global_assistant($courseid);
     }
 
     return local_corolair_render_global_assistant();
